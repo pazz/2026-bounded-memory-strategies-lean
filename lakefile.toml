@@ -1,0 +1,20 @@
+name = "FMS"
+version = "0.1.0"
+defaultTargets = ["FMS"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+# Pinned to a Mathlib release tag. To bump: change `rev`, copy Mathlib's
+# `lean-toolchain` at that tag, run `lake update mathlib`, rebuild, and re-run
+# scripts/check.sh (statements that no longer elaborate must be repaired and reviewed).
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "FMS"

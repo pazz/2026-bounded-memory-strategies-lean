@@ -1,0 +1,16 @@
+# Exceptions to the source checks of scripts/check.sh. Every change to this file needs an
+# independent review, since a change is otherwise judged by the gate it edits.
+#
+#   token <file> <token> <count>  <justification>
+#       <file> may contain exactly <count> occurrences of the build-time token <token>
+#       (outside comments and strings; the token list is in scripts/scan.pl). A different
+#       count, more or fewer, fails the gate.
+#   path <file>  <justification>
+#       <file> under FMS/ may be a regular file that is not a `.lean` file. Symlinks are
+#       never allowed.
+#
+# Keep this list minimal. An entry is a reviewed exception, not a precedent.
+
+token FMS/Defs/ApproxValue.lean #eval 2  Running example of the rounded value procedure: prints `runningExampleApprox` (a closed `Option ℚ`, the value at 16-bit floats) and whether it lies within 1/10000 of 5/3 (`Option Bool`); nothing in FMS may name IO, Lean or an elaboration monad, so the evaluated terms cannot be commands.
+token FMS/Defs/QChain.lean #eval 2  Running examples of the exact rational procedure: prints `valueQ runningExampleQ 0` and `valueQ twoBSCCsQ 0`, closed terms of type ℚ.
+token FMS/Sec6/ElimDegree.lean macro 1  `deg_tac`: a tactic abbreviation, a single syntax quotation `repeat' (first | apply ... | decide)` with no code; it can only expand to that tactic script.

@@ -1,0 +1,11 @@
+# Standalone axiom and statement audit. Deliberately a separate Lake
+# project with no dependencies: it is never a dependency of FMS, and FMS is never a
+# dependency of it. It reads FMS's built .olean files at run time; see Main.lean.
+# lean-toolchain must equal ../../lean-toolchain (CI checks this).
+name = "fms-audit"
+version = "0.1.0"
+defaultTargets = ["fms-audit"]
+
+[[lean_exe]]
+name = "fms-audit"
+root = "Main"
