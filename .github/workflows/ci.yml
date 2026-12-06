@@ -1,0 +1,70 @@
+# Continuous integration of the public repository. scripts/export-public.sh installs this
+# file as .github/workflows/ci.yml at the root of the exported tree, which is the Lean
+# project itself (lakefile.toml at the root).
+name: ci
+
+# Runs only when triggered manually (Actions tab, or `gh workflow run ci`). The
+# `independent` job runs only if the input `independent` is set.
+on:
+  workflow_dispatch:
+    inputs:
+      independent:
+        description: Also run the kernel replay and the standalone audit
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The gate: build, imports, sorry and build-time code scan, axiom audit, frozen
+  # statements; then the regression tests of the gate itself.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: leanprover/lean-action@v1.7.1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+          test: false
+          lint: false
+      - name: The pinned manifest is consistent
+        run: git diff --exit-code lake-manifest.json
+      - name: scripts/check.sh
+        run: scripts/check.sh
+      - name: Gate regression tests (scripts/test-gate.py)
+        run: python3 scripts/test-gate.py
+
+  # Independent checks: nothing printed by project code is trusted. A fresh build, a
+  # kernel replay of FMS and its imports with the toolchain's `leanchecker`, and a
+  # standalone axiom and statement audit that loads the .olean files without running
+  # initializers. See README.md, "Independent checks".
+  independent:
+    if: ${{ inputs.independent }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: leanprover/lean-action@v1.7.1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+          test: false
+          lint: false
+      - name: The audit tool uses the project's toolchain
+        run: cmp lean-toolchain tools/fms-audit/lean-toolchain
+      - uses: actions/cache@v4
+        with:
+          path: tools/fms-audit/.lake
+          key: fms-audit-${{ runner.os }}-${{ hashFiles('tools/fms-audit/*.lean', 'tools/fms-audit/*.toml', 'tools/fms-audit/lake-manifest.json', 'tools/fms-audit/lean-toolchain') }}
+      - name: Build the standalone audit (tools/fms-audit)
+        working-directory: tools/fms-audit
+        run: lake build
+      - name: Kernel replay, leanchecker --fresh (scripts/kernel-replay.sh)
+        timeout-minutes: 90
+        run: scripts/kernel-replay.sh
+      - name: Standalone axiom and statement audit (tools/fms-audit)
+        run: lake env tools/fms-audit/.lake/build/bin/fms-audit FMS/Statements/FROZEN
